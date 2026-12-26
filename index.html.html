@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>下一站，落腳何處？｜推拉理論人口遷移模擬器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(245, 158, 11, 0.08) 0%, transparent 45%);
+    }
+    .topo-bg {
+      background-image: url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 60 Q 30 30, 60 60 T 120 60' fill='none' stroke='%23334155' stroke-width='0.6' opacity='0.35'/%3E%3Cpath d='M0 30 Q 45 10, 75 40 T 120 30' fill='none' stroke='%23334155' stroke-width='0.6' opacity='0.25'/%3E%3Cpath d='M0 90 Q 35 110, 80 85 T 120 90' fill='none' stroke='%23334155' stroke-width='0.6' opacity='0.25'/%3E%3C/svg%3E");
+    }
+    .card-enter {
+      animation: cardSlideIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes cardSlideIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .feedback-pop {
+      animation: fadePop 0.35s ease-out forwards;
+    }
+    @keyframes fadePop {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen topo-bg flex flex-col items-center justify-center p-4 sm:p-6">
+
+  <main class="w-full max-w-3xl bg-slate-900/95 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden backdrop-blur-md">
+    
+    <!-- 頂部標題與重新開始列 -->
+    <header class="px-6 py-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+          </svg>
+        </div>
+        <div>
+          <span class="text-[11px] font-bold tracking-widest uppercase text-sky-400">Population Geography · Push-Pull Lab</span>
+          <h1 class="text-base sm:text-lg font-black text-white tracking-tight">下一站，落腳何處？人口遷移模擬器</h1>
+        </div>
+      </div>
+      <button onclick="resetToStart()" id="restart-header-btn" class="hidden text-xs font-medium px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+        重新選擇角色
+      </button>
+    </header>
+
+    <!-- ==================== 畫面 1：開局角色選擇 ==================== -->
+    <section id="screen-start" class="p-6 sm:p-8 space-y-6">
+      <div class="bg-gradient-to-r from-slate-800/90 to-indigo-950/60 border border-slate-700/80 rounded-2xl p-5 space-y-2.5">
+        <div class="flex items-center gap-2 text-amber-300 font-bold text-sm">
+          <span>🧭</span>
+          <span>每座城市，都有讓人留下來的理由，也有讓人想離開的無奈</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          離開家鄉到外地念書、為了工作北漂或南遷、有了家庭後開始在意學區與房價，或是退休後想找個步調慢一點的地方生活——這些日常抉擇，正是人口地理學中<strong class="text-sky-300 font-bold">「推拉理論（Push-Pull Theory）」</strong>與<strong class="text-emerald-300 font-bold">「選擇性遷移」</strong>的真實縮影。
+        </p>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          接下來你將走過 <strong class="text-white">8 個關鍵人生階段（橫跨 16 年）</strong>，每個階段都有 <strong class="text-white">4 種不同的生活與地區考量（A～D）</strong>。遊戲中沒有「標準答案」也不會中途淘汰，最後將為你繪製專屬的<strong class="text-amber-300">臺灣空間遷移軌跡圖</strong>與<strong class="text-amber-300">人口地理分析報告</strong>。
+        </p>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-300 tracking-wide">請選擇你想體驗的人生階段起點：</h2>
+          <span class="text-xs text-slate-500">共 3 種不同年齡視角</span>
+        </div>
+        <div id="persona-list" class="space-y-3.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 畫面 2：主遊戲決策介面（四向多元選擇） ==================== -->
+    <section id="screen-game" class="hidden p-6 sm:p-8 space-y-5">
+      
+      <!-- 頂部時間軸與目前所在地膠囊 -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="turn-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-800 text-slate-200 border border-slate-700">
+              第 1 / 8 階段
+            </span>
+            <span id="year-age-display" class="text-xs sm:text-sm font-bold text-amber-300">
+              2026 年 · 22 歲
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-sky-950/90 px-3.5 py-1.5 rounded-full border border-sky-500/40 shadow-sm">
+            <span class="text-xs">📍 目前居住：</span>
+            <span id="region-display" class="text-xs sm:text-sm font-black text-sky-300">農業縣市與花東</span>
+          </div>
+        </div>
+
+        <!-- 8 階段進度條 -->
+        <div class="grid grid-cols-8 gap-1.5" id="progress-segments"></div>
+      </div>
+
+      <!-- 當前城市的真實面貌（兼顧拉力與推力） -->
+      <div class="bg-slate-800/50 border border-slate-700/70 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <div class="flex items-start gap-2">
+          <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold shrink-0">拉力＋</span>
+          <span id="region-pull" class="text-slate-300 leading-relaxed"></span>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold shrink-0">推力－</span>
+          <span id="region-push" class="text-slate-300 leading-relaxed"></span>
+        </div>
+      </div>
+
+      <!-- 上一回合的地理現象小筆記 -->
+      <div id="feedback-banner" class="hidden feedback-pop bg-amber-950/40 border border-amber-500/40 rounded-2xl p-3.5 text-xs text-amber-100/95 leading-relaxed flex items-start gap-2.5">
+        <span class="text-base leading-none mt-0.5">💡</span>
+        <div id="feedback-text"></div>
+      </div>
+
+      <!-- 核心情境決策卡片 -->
+      <div id="event-card" class="card-enter bg-gradient-to-b from-slate-800/95 to-slate-800/70 border border-slate-600/80 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="card-tag" class="text-xs font-bold px-3 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+            生活抉擇
+          </span>
+          <span class="text-xs text-slate-400">
+            綜合考量各項條件，選出最貼近你的決定（可用鍵盤 1～4 快選）
+          </span>
+        </div>
+
+        <div class="space-y-2.5">
+          <h3 id="card-title" class="text-xl sm:text-2xl font-black text-white leading-snug">
+            情境標題
+          </h3>
+          <p id="card-desc" class="text-sm sm:text-[15px] text-slate-200 leading-relaxed">
+            情境描述內容...
+          </p>
+        </div>
+
+        <!-- 四個多元決策按鈕（A / B / C / D） -->
+        <div id="choices-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1"></div>
+      </div>
+
+      <!-- 底部足跡麵包屑 -->
+      <div class="pt-1 flex items-center gap-2 text-xs text-slate-400 overflow-x-auto whitespace-nowrap">
+        <span class="font-bold text-slate-500 shrink-0">目前足跡：</span>
+        <div id="live-breadcrumbs" class="flex items-center gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 畫面 3：結算與個人空間遷移軌跡圖 + 深度分析報告 ==================== -->
+    <section id="screen-end" class="hidden p-6 sm:p-8 space-y-6">
+      
+      <div class="text-center space-y-2 pb-2 border-b border-slate-800">
+        <span class="inline-block text-xs font-bold px-3.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+          16 年人生遷移歷程結算 · 人口地理診斷書
+        </span>
+        <h2 id="end-title" class="text-2xl sm:text-3xl font-black text-white pt-1 leading-tight">
+          遷移類型標籤
+        </h2>
+        <p id="end-persona-summary" class="text-xs sm:text-sm text-slate-400"></p>
+      </div>
+
+      <!-- SVG 臺灣空間遷移軌跡圖 -->
+      <div class="bg-slate-950/90 border border-slate-700/90 rounded-2xl p-4 sm:p-5 space-y-3 shadow-inner">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-sm font-bold text-sky-300">🗺️ 個人空間遷移軌跡圖（Spatial Flow Map）</span>
+          <span id="move-count-badge" class="text-xs font-bold px-2.5 py-1 rounded-md bg-slate-800 text-amber-300 border border-slate-700">
+            跨區遷移次數：0 次
+          </span>
+        </div>
+
+        <svg id="flow-map-svg" viewBox="0 0 440 300" class="w-full h-auto rounded-xl bg-slate-900 border border-slate-800/90"></svg>
+
+        <div id="path-text-list" class="text-xs text-slate-300 bg-slate-900/90 border border-slate-800 px-3.5 py-2.5 rounded-xl leading-relaxed"></div>
+      </div>
+
+      <!-- 三段式加長版人口地理學深度分析報告 -->
+      <div class="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center gap-2 border-b border-slate-700/80 pb-3">
+          <span class="text-lg">📑</span>
+          <h3 class="text-base sm:text-lg font-black text-amber-300">專屬人口地理學深度分析報告</h3>
+        </div>
+
+        <div class="space-y-1.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400">一、 你的遷移軌跡與人口地理理論連結</h4>
+          <p id="report-theory" class="text-xs sm:text-sm text-slate-200 leading-relaxed text-justify"></p>
+        </div>
+
+        <div class="space-y-1.5 pt-1">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">二、 多重推拉力權衡與「中間障礙」的決策剖析</h4>
+          <p id="report-behavior" class="text-xs sm:text-sm text-slate-200 leading-relaxed text-justify"></p>
+        </div>
+
+        <div class="space-y-1.5 pt-1 bg-slate-900/70 p-4 rounded-xl border border-slate-700/60">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300">三、 從個人抉擇看見臺灣人口流動縮影與自我反思</h4>
+          <p id="report-reflection" class="text-xs sm:text-sm text-slate-300 leading-relaxed text-justify"></p>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 pt-1">
+        <button onclick="resetToStart()" class="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm transition shadow-lg shadow-sky-600/20">
+          體驗其他年齡層角色，比較遷移軌跡差異
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 臺灣五大區域資料庫（平衡呈現拉力與推力，避免地域刻板印象）
+    // =========================================================================
+    const REGIONS = {
+      core: {
+        id: 'core',
+        name: '雙北核心都會區（臺北／新北）',
+        shortName: '雙北都會區',
+        pull: '大眾運輸極為便利、工作與進修機會多元、醫療與藝文資源豐富',
+        push: '房價與租金負擔沉重、居住空間較狹小、生活步調緊湊高壓',
+        x: 252, y: 38, labelX: 305, labelY: 36, align: 'start'
+      },
+      tech: {
+        id: 'tech',
+        name: '桃竹科技生活圈（桃園／新竹）',
+        shortName: '桃竹科技圈',
+        pull: '科技與製造業薪資優渥、重劃區街廓新穎、高鐵機捷串聯南北',
+        push: '尖峰時段聯外道路易塞車、公立托育與學額競爭激烈、物價直逼雙北',
+        x: 216, y: 58, labelX: 155, labelY: 56, align: 'end'
+      },
+      central: {
+        id: 'central',
+        name: '中部區域中心（臺中都會區）',
+        shortName: '臺中都會區',
+        pull: '氣候宜人且居住空間寬敞、商圈與文化設施成熟、南來北往交通居樞紐',
+        push: '捷運路網仍在擴建中（較依賴汽機車）、部分傳產薪資成長有限、秋冬偶有空品波動',
+        x: 185, y: 108, labelX: 135, labelY: 108, align: 'end'
+      },
+      south: {
+        id: 'south',
+        name: '南部港都與科學園區（臺南／高雄）',
+        shortName: '南高都會區',
+        pull: '日常消費與餐飲物價親民、海港與歷史文化底蘊深厚、近年半導體產業帶動轉型',
+        push: '夏季炎熱時間較長、部分高階服務業總部仍集中北部、大眾運輸覆蓋率仍在追趕',
+        x: 174, y: 204, labelX: 135, labelY: 206, align: 'end'
+      },
+      rural: {
+        id: 'rural',
+        name: '農業縣市與宜花東生活圈',
+        shortName: '農業／花東縣市',
+        pull: '居住成本低廉且空間開闊、自然環境與空氣品質佳、家族與社區互助網絡緊密',
+        push: '就業機會相對集中於特定產業、專科醫學中心距離較遠、跨縣市通勤時間成本高',
+        x: 242, y: 156, labelX: 305, labelY: 158, align: 'start'
+      }
+    };
+
+    // =========================================================================
+    // 2. 開局角色設定（體現「選擇性遷移」）
+    // =========================================================================
+    const PERSONAS = [
+      {
+        id: 'youth',
+        title: '🎓 剛畢業的大學新鮮人（22 歲）',
+        startRegion: 'rural',
+        startAge: 22,
+        badge: '起點：農業／花東縣市',
+        desc: '剛拿到大學畢業證書，準備正式踏入社會。身邊還沒什麼存款，但勝在年輕、沒有太多家庭包袱，正在思考要去大城市闖一闖，還是留在熟悉的家鄉發展。',
+        focusNote: '此階段通常對「工作機會、薪資成長與生活新鮮感」最有感，但也最容易遇到租屋押金與搬家成本的門檻。'
+      },
+      {
+        id: 'midlife',
+        title: '🏡 成家立業的中年轉職者（35 歲）',
+        startRegion: 'core',
+        startAge: 35,
+        badge: '起點：雙北都會區',
+        desc: '在雙北打拚了十幾年，存了一筆積蓄，也組建了自己的小家庭。面對每個月的房租或房貸壓力，加上孩子逐漸長大，開始重新盤算哪裡才適合長久安居。',
+        focusNote: '此階段對「居住空間大小、通勤時間、托育學區與生活品質」特別敏感，常出現向周邊衛星市鎮或中南部移動的念頭。'
+      },
+      {
+        id: 'senior',
+        title: '🍵 準備退休的熟齡樂活族（58 歲）',
+        startRegion: 'central',
+        startAge: 58,
+        badge: '起點：臺中都會區',
+        desc: '孩子已經長大獨立，自己也即將從職場退下來。不再需要為了升遷或打卡勉強自己，現在最在乎的是醫療方不方便、空氣好不好，以及能不能過上自在的退休生活。',
+        focusNote: '脫離職場束縛後，對「醫療資源可近性、自然環境與步調」的重視程度大幅超越薪資收入。'
+      }
+    ];
+
+    // =========================================================================
+    // 3. 情境事件卡庫（每張皆含 4 個多元選項 A/B/C/D，共 19 張卡片）
+    // =========================================================================
+    const EVENT_CARDS = [
+      // --- 農業縣市與宜花東 (rural) ---
+      {
+        id: 'r1',
+        regions: ['rural'],
+        tag: '畢業與轉職：多方發展的十字路口',
+        title: '面對外地高薪與家鄉安穩的多重考量',
+        desc: '你在家鄉領著穩定的薪水，住家裡幾乎存得到錢。最近剛好有幾個不同城市的機會擺在眼前，同時你也在考慮房租、距離與家人陪伴，你會怎麼決定？',
+        choices: [
+          {
+            text: '接受臺北企業錄取，咬牙籌出押金與搬家費北上闖蕩',
+            meta: '前往【雙北都會區】｜克服高居住門檻',
+            moveTo: 'core',
+            weights: { econ: 2, life: -1, social: -1, obstacle: 'overcome' },
+            feedback: '你跨過了租屋押金與適應新環境的「中間障礙」，這是許多年輕人走向核心都會區的典型第一步。'
+          },
+          {
+            text: '轉往桃竹科技圈求職，看重高薪資與高鐵返鄉便利性',
+            meta: '前往【桃竹科技圈】｜高薪與交通折衷',
+            moveTo: 'tech',
+            weights: { econ: 2, life: 0, social: 0, obstacle: 'overcome' },
+            feedback: '桃竹生活圈既能提供科技業高薪拉力，又保有高鐵返鄉的便利性，成為許多中南部青年的熱門選擇。'
+          },
+          {
+            text: '選擇距離家鄉較近的臺中都會區，兼顧舞台與返鄉距離',
+            meta: '前往【臺中都會區】｜區域中心階段遷移',
+            moveTo: 'central',
+            weights: { econ: 1, life: 1, social: 1, obstacle: 'overcome' },
+            feedback: '先移動到鄰近的區域中心城市發展，既能拓展職涯又能縮短返鄉距離，是典型的「階段遷移」。'
+          },
+          {
+            text: '留在熟悉的家鄉，把省下的房租存起來陪伴家人',
+            meta: '留在【農業／花東縣市】｜低生活成本與親情',
+            moveTo: null,
+            weights: { econ: 0, life: 1, social: 2, obstacle: 'blocked' },
+            feedback: '原居地的低生活成本與緊密親友網絡，讓「留守」成為精算生活品質後的務實選擇。'
+          }
+        ]
+      },
+      {
+        id: 'r2',
+        regions: ['rural'],
+        tag: '地方創生 vs. 都會規模經濟',
+        title: '返鄉青創補助與各地產業機會的比較',
+        desc: '近年週末到鄉間小旅行的人變多了，縣府也推出青年創業與遠距基地補助。友人找你一起結合在地特色打造品牌，但其他城市也有不錯的發展機會：',
+        choices: [
+          {
+            text: '申請地方創生補助留在原鄉，打造屬於自己的在地品牌',
+            meta: '留在【農業／花東縣市】｜在地拉力增強',
+            moveTo: null,
+            weights: { econ: 1, life: 2, social: 1, obstacle: 'none' },
+            feedback: '當地方創生創造出新的在地就業機會時，原本促使人口外流的推力便會轉化為留才拉力。'
+          },
+          {
+            text: '南下高雄或臺南文創與科技園區，尋找更成熟的市場規模',
+            meta: '前往【南高都會區】｜物價親民與轉型動能',
+            moveTo: 'south',
+            weights: { econ: 1, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '南部都會區兼具親民物價與新興產業聚落，吸引許多不想離鄉太遠的創業者與上班族。'
+          },
+          {
+            text: '前往資訊與資金最密集的雙北，累積品牌行銷實戰經驗',
+            meta: '前往【雙北都會區】｜核心市場資訊拉力',
+            moveTo: 'core',
+            weights: { econ: 2, life: -1, social: -1, obstacle: 'overcome' },
+            feedback: '首都圈高度集中的商業資源與人脈網絡，對渴望快速學習市場運作的人具備強大吸引力。'
+          },
+          {
+            text: '轉往中台灣產業聚落，結合傳統製造與新創設計能量',
+            meta: '前往【臺中都會區】｜產業鏈完整度考量',
+            moveTo: 'central',
+            weights: { econ: 1, life: 1, social: 0, obstacle: 'overcome' },
+            feedback: '中部地區完整的產業供應鏈與適中生活步調，提供了創業與就業的另一種穩健選擇。'
+          }
+        ]
+      },
+      {
+        id: 'r3',
+        regions: ['rural'],
+        tag: '醫療可近性與生活機能考驗',
+        title: '定期回診與交通距離的現實安排',
+        desc: '家裡長輩（或你自己）需要定期到大型醫學中心追蹤檢查，但當地只有地區醫院，每次看診都要跨縣市轉車奔波。你想從根本改善這個問題：',
+        choices: [
+          {
+            text: '搬到醫療資源最密集的雙北，搭捷運就能到大醫院',
+            meta: '前往【雙北都會區】｜頂尖醫療與大眾運輸',
+            moveTo: 'core',
+            weights: { econ: -1, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '雙北高度集中的醫學中心與無障礙大眾運輸，對有醫療需求的家庭具有極強的拉力。'
+          },
+          {
+            text: '移居鄰近的臺中都會區，兼顧大型醫院與寬敞居住空間',
+            meta: '前往【臺中都會區】｜區域醫療中心機能',
+            moveTo: 'central',
+            weights: { econ: 0, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '區域中心城市具備完善的醫學中心，又能避免過度高昂的居住成本，成為許多家庭的首選。'
+          },
+          {
+            text: '選擇南高都會區，享受完善醫療與較低的生活開銷',
+            meta: '前往【南高都會區】｜高性價比醫療生活圈',
+            moveTo: 'south',
+            weights: { econ: 1, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '在醫療水準相當的前提下，較親民的日常開銷與租屋成本成為吸引移入的關鍵。'
+          },
+          {
+            text: '捨不得離開老家鄰里，改用定期包車或請假接送克服',
+            meta: '留在【農業／花東縣市】｜保住社區人情網絡',
+            moveTo: null,
+            weights: { econ: -1, life: 0, social: 2, obstacle: 'blocked' },
+            feedback: '你選擇用金錢與時間成本克服空間距離，保住長年累積的鄰里互助與居住習慣。'
+          }
+        ]
+      },
+
+      // --- 雙北核心都會區 (core) ---
+      {
+        id: 'c1',
+        regions: ['core'],
+        tag: '居住成本推力：續留、通勤或南遷？',
+        title: '房東漲租與「空間換取生活」的盤算',
+        desc: '租約到期了，房東一口氣把臺北套房的租金調漲四千元。看著每個月薪水有將近一半交給房東，你開始認真思考接下來的居住策略：',
+        choices: [
+          {
+            text: '咬牙續住雙北，把時間留給自己、享受下班十分鐘到家',
+            meta: '留在【雙北都會區】｜用租金換取通勤時間',
+            moveTo: null,
+            weights: { econ: -1, life: 1, social: 1, obstacle: 'none' },
+            feedback: '你寧願多付房租也要守住時間與都市便利性，這正是大都市高居住成本下的典型取捨。'
+          },
+          {
+            text: '搬去桃園青埔或機捷沿線，用通勤時間換取大兩倍空間',
+            meta: '前往【桃竹科技圈】｜郊區化與鐘擺通勤',
+            moveTo: 'tech',
+            weights: { econ: 1, life: 1, social: 0, obstacle: 'overcome' },
+            feedback: '這就是北臺灣最常見的「郊區化遷移」——高房價把居住人口推向周邊衛星市鎮，形成跨市通勤生活圈。'
+          },
+          {
+            text: '乾脆調職去臺中，同樣預算能租到三房還有車位',
+            meta: '前往【臺中都會區】｜跳脫首都圈房價壓力',
+            moveTo: 'central',
+            weights: { econ: 1, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '當核心都會區的居住推力過強時，部分人口會選擇直接跨區移動到生活空間更寬裕的區域中心。'
+          },
+          {
+            text: '轉往南高都會區發展，徹底降低居住與日常消費負擔',
+            meta: '前往【南高都會區】｜追求更高可支配所得',
+            moveTo: 'south',
+            weights: { econ: 2, life: 1, social: -1, obstacle: 'overcome' },
+            feedback: '你決定用長距離遷移換取更高的實質可支配所得，擺脫高房租對生活品質的擠壓。'
+          }
+        ]
+      },
+      {
+        id: 'c2',
+        regions: ['core'],
+        tag: '職涯階梯與生活步調的多重選擇',
+        title: '高壓高薪與生活品質的十字路口',
+        desc: '你在雙北累積了不錯的資歷，最近剛好有幾個不同的職涯與生活選項擺在眼前——有人找你衝刺高階主管，也有外縣市的分公司或新生活圈向你招手：',
+        choices: [
+          {
+            text: '留在臺北接下外商總部挑戰，全力衝刺職涯天花板',
+            meta: '留在【雙北都會區】｜頂尖舞台與高壓並存',
+            moveTo: null,
+            weights: { econ: 2, life: -1, social: 0, obstacle: 'none' },
+            feedback: '企業決策總部高度集中於首都圈，讓雙北對企圖心強的工作者始終保有難以取代的磁吸效應。'
+          },
+          {
+            text: '跳槽到竹科或桃園大廠，追求更直接的科技業薪資回報',
+            meta: '前往【桃竹科技圈】｜轉進高薪技術產業',
+            moveTo: 'tech',
+            weights: { econ: 2, life: 0, social: 0, obstacle: 'overcome' },
+            feedback: '產業聚落的薪資結構差異，促使許多都會白領向科技走廊移動。'
+          },
+          {
+            text: '請調臺中分公司，在事業與下班生活之間找回平衡',
+            meta: '前往【臺中都會區】｜工作與休閒的折衷點',
+            moveTo: 'central',
+            weights: { econ: 0, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '當收入達到一定門檻後，居住舒適度與生活步調往往會取代純粹的薪資成為遷移主因。'
+          },
+          {
+            text: '趁著積蓄足夠，移居宜花東或家鄉過半退休慢活人生',
+            meta: '前往【農業／花東縣市】｜告別內捲追求慢活',
+            moveTo: 'rural',
+            weights: { econ: -1, life: 2, social: 1, obstacle: 'overcome' },
+            feedback: '你選擇主動退出高強度都市競爭，轉向重視身心餘裕與自然環境的舒適型遷移。'
+          }
+        ]
+      },
+      {
+        id: 'c3',
+        regions: ['core'],
+        tag: '公共資源依附 vs. 居住空間需求',
+        title: '週末藝文生活與未來置產的兩難',
+        desc: '你很喜歡雙北下班後隨時能看展、聽音樂會、搭捷運跑遍全城的便利，但看到動輒兩三千萬的房價又覺得買房遙遙無期。對於未來的安居計畫，你會偏向：',
+        choices: [
+          {
+            text: '繼續租屋留在雙北，不為了買房犧牲最愛的多元文化生活',
+            meta: '留在【雙北都會區】｜文化與公共財拉力',
+            moveTo: null,
+            weights: { econ: -1, life: 2, social: 1, obstacle: 'none' },
+            feedback: '高度集中的藝文、教育與公共設施，讓許多人即使不買房也願意長期留在核心都會區。'
+          },
+          {
+            text: '在桃園或新竹尋找重劃區新大樓，兼顧置產與北上便利',
+            meta: '前往【桃竹科技圈】｜高鐵機捷生活圈置產',
+            moveTo: 'tech',
+            weights: { econ: 1, life: 1, social: 0, obstacle: 'overcome' },
+            feedback: '軌道交通延伸了首都圈的居住半徑，讓周邊新興重劃區成為首購族的重要替代方案。'
+          },
+          {
+            text: '南下高雄亞灣或美術館特區置產，享受港都開闊街廓',
+            meta: '前往【南高都會區】｜大空間與高性價比',
+            moveTo: 'south',
+            weights: { econ: 1, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '用雙北頭期款的預算在南部換取寬敞住宅與海港休閒生活，是近年頗受討論的移居路線。'
+          },
+          {
+            text: '回農業縣市買棟透天厝，享受有庭院、步調慢的居家環境',
+            meta: '前往【農業／花東縣市】｜低密度田園居住夢',
+            moveTo: 'rural',
+            weights: { econ: 1, life: 2, social: 1, obstacle: 'overcome' },
+            feedback: '低房價與開闊的自然景觀，讓非都會區成為實現「有土斯有財」與慢活理想的去處。'
+          }
+        ]
+      },
+
+      // --- 桃竹科技生活圈 (tech) ---
+      {
+        id: 't1',
+        regions: ['tech'],
+        tag: '科技廊帶紅利 vs. 城市成長痛',
+        title: '高薪背後的塞車日常與學區焦慮',
+        desc: '在桃竹地區工作，薪資與年終確實讓人有感，但每天上下班在聯外道路塞車、假日餐廳到處排隊，加上公立托育與學校名額競爭激烈，讓你開始思考下一步：',
+        choices: [
+          {
+            text: '看在優渥薪資與產業聚落的份上，繼續留在桃竹打拚',
+            meta: '留在【桃竹科技圈】｜經濟拉力大於擁擠推力',
+            moveTo: null,
+            weights: { econ: 2, life: -1, social: 0, obstacle: 'none' },
+            feedback: '新興科技城常出現公共設施追不上人口成長的「成長痛」，但強大的薪資拉力仍留住了多數人。'
+          },
+          {
+            text: '帶著資歷轉戰南科與高雄園區，享受更寬鬆的生活開銷',
+            meta: '前往【南高都會區】｜產業廊帶向南延伸',
+            moveTo: 'south',
+            weights: { econ: 1, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '隨著半導體產業向南擴張，科技人才也開始出現從竹科向南科、高雄移動的「階段遷移」趨勢。'
+          },
+          {
+            text: '轉往中科與臺中都會區，兼顧科技業工作與成熟生活機能',
+            meta: '前往【臺中都會區】｜中台灣產業與生活平衡',
+            moveTo: 'central',
+            weights: { econ: 1, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '臺中兼具科學園區就業機會與成熟的商圈文化，成為許多工程師家庭的理想中繼站。'
+          },
+          {
+            text: '搬回雙北捷運沿線，改搭大眾運輸擺脫每天開車塞車之苦',
+            meta: '前往【雙北都會區】｜大眾運輸便利性拉力',
+            moveTo: 'core',
+            weights: { econ: 0, life: 1, social: 1, obstacle: 'overcome' },
+            feedback: '完善的捷運路網能大幅減輕駕駛通勤壓力，吸引厭倦塞車的族群回流核心都會區。'
+          }
+        ]
+      },
+      {
+        id: 't2',
+        regions: ['tech'],
+        tag: '新興重劃區的歸屬感與社交網',
+        title: '高密度大樓裡的「陌生鄰居」',
+        desc: '你住進了設備新穎的景觀大樓，但鄰居幾乎都是早出晚歸的外地工作族，彼此在電梯裡很少交談。有次生病需要人幫忙時，突然有種「住在豪華宿舍」的孤單感：',
+        choices: [
+          {
+            text: '主動參與社區管委會與在地社團，在重劃區重建人際網',
+            meta: '留在【桃竹科技圈】｜主動融入新興移入區',
+            moveTo: null,
+            weights: { econ: 0, life: 1, social: 2, obstacle: 'none' },
+            feedback: '大量外來移民聚集的新興市鎮，往往需要透過社區參與來重新建立地方認同感。'
+          },
+          {
+            text: '趁公司開放遠距工作，搬回農業／花東老家附近就近照應',
+            meta: '前往【農業／花東縣市】｜親情與熟悉感拉力',
+            moveTo: 'rural',
+            weights: { econ: 0, life: 1, social: 2, obstacle: 'overcome' },
+            feedback: '當通訊科技降低了上班的空間限制，原本留在原鄉的親情網絡便成了強大的「回流拉力」。'
+          },
+          {
+            text: '搬到老朋友與同學聚集最多的雙北，下班隨時能約聚餐',
+            meta: '前往【雙北都會區】｜同儕社交圈磁吸效應',
+            moveTo: 'core',
+            weights: { econ: 0, life: 1, social: 2, obstacle: 'overcome' },
+            feedback: '同儕與社交網絡的集中度，是吸引許多年輕人與單身族群留在核心都會區的重要因素。'
+          },
+          {
+            text: '移居人情味濃厚、鄰里互動熱絡的臺南或高雄老城區',
+            meta: '前往【南高都會區】｜在地人情與慢活氛圍',
+            moveTo: 'south',
+            weights: { econ: 0, life: 2, social: 2, obstacle: 'overcome' },
+            feedback: '歷史悠久的城市街區往往保有較緊密的日常人際互動，吸引渴望歸屬感的人移入。'
+          }
+        ]
+      },
+      {
+        id: 't3',
+        regions: ['tech'],
+        tag: '交通樞紐與多核心生活圈選擇',
+        title: '高鐵站旁的效率生活與下一步規劃',
+        desc: '住在高鐵站附近，南北出差或週末回家都很快速，但假日除了逛大型購物中心外似乎少了點城市特色。面對未來幾年的生活規劃，你會想：',
+        choices: [
+          {
+            text: '繼續享受高鐵一日生活圈的交通效率，把這裡當作事業基地',
+            meta: '留在【桃竹科技圈】｜交通節點區位優勢',
+            moveTo: null,
+            weights: { econ: 1, life: 1, social: 0, obstacle: 'none' },
+            feedback: '高速鐵路網重塑了臺灣的空間時間距離，讓高移動力族群偏好把交通樞紐當成居住首選。'
+          },
+          {
+            text: '搬去藝文活動與街區特色更豐富的雙北，豐富下班生活',
+            meta: '前往【雙北都會區】｜都市多樣性吸引力',
+            moveTo: 'core',
+            weights: { econ: 0, life: 1, social: 1, obstacle: 'overcome' },
+            feedback: '當物質條件穩定後，對文化生活與都市多樣性的追求，常會驅使人口往核心都會區移動。'
+          },
+          {
+            text: '選擇氣候晴朗、商圈與綠地兼備的臺中，享受宜居日常',
+            meta: '前往【臺中都會區】｜氣候與生活質感拉力',
+            moveTo: 'central',
+            weights: { econ: 0, life: 2, social: 1, obstacle: 'overcome' },
+            feedback: '宜人的氣候與寬敞的公園綠地，是臺中吸引外縣市人口移入的兩大招牌優勢。'
+          },
+          {
+            text: '移居花東或鄉間小鎮，週末直接走進山海而不是百貨公司',
+            meta: '前往【農業／花東縣市】｜自然景觀休閒拉力',
+            moveTo: 'rural',
+            weights: { econ: -1, life: 2, social: 1, obstacle: 'overcome' },
+            feedback: '從人工商業環境轉向自然生態環境，反映出人們對休閒型態的重新定義。'
+          }
+        ]
+      },
+
+      // --- 中部區域中心：臺中都會區 (central) ---
+      {
+        id: 'm1',
+        regions: ['central'],
+        tag: '宜居舒適圈與外部機會的權衡',
+        title: '臺中舒適步調與跨區發展的選擇',
+        desc: '臺中的天氣晴朗、餐廳寬敞又好停車，生活過得很愜意。但最近你發現同產業的高階職缺或新機會分佈在全臺各地，你會如何抉擇？',
+        choices: [
+          {
+            text: '珍惜現在的居住空間與生活步調，留在臺中穩穩發展',
+            meta: '留在【臺中都會區】｜追求生活與工作平衡',
+            moveTo: null,
+            weights: { econ: 0, life: 2, social: 1, obstacle: 'none' },
+            feedback: '人在做遷移決策時，往往不是追求單一條件的極大化，而是在薪資與生活品質之間尋找「滿意解」。'
+          },
+          {
+            text: '接受雙北總部徵召，北上爭取更高的職涯舞台與視野',
+            meta: '前往【雙北都會區】｜突破區域職涯天花板',
+            moveTo: 'core',
+            weights: { econ: 2, life: -1, social: -1, obstacle: 'overcome' },
+            feedback: '企業決策總部集中於北部，仍是驅動中階人才向核心都會區流動的結構性因素。'
+          },
+          {
+            text: '轉往竹科或桃園發展，搭上科技業高薪成長列車',
+            meta: '前往【桃竹科技圈】｜追求更高薪資報酬',
+            moveTo: 'tech',
+            weights: { econ: 2, life: 0, social: -1, obstacle: 'overcome' },
+            feedback: '產業薪資差距形成的經濟拉力，促使部分中台灣人才向北部科技走廊移動。'
+          },
+          {
+            text: '南下臺南或高雄發展，享受更親民的物價與慢活港都氣息',
+            meta: '前往【南高都會區】｜區域中心之間的水平移動',
+            moveTo: 'south',
+            weights: { econ: 1, life: 1, social: 0, obstacle: 'overcome' },
+            feedback: '在同樣具備都會機能的城市之間移動，往往取決於個人對物價水準與城市氛圍的偏好。'
+          }
+        ]
+      },
+      {
+        id: 'm2',
+        regions: ['central'],
+        tag: '環境敏感度與生活方式轉向',
+        title: '秋冬空氣品質與理想環境的追尋',
+        desc: '每到秋冬季節，盆地地形讓空氣品質偶爾亮起橘燈，過敏又開始發作。這讓你認真思考居住環境對健康的影響，接下來的計畫是：',
+        choices: [
+          {
+            text: '移居空氣清新、步調悠閒的宜花東或農業縣市',
+            meta: '前往【農業／花東縣市】｜舒適型遷移（環境優先）',
+            moveTo: 'rural',
+            weights: { econ: -1, life: 2, social: 1, obstacle: 'overcome' },
+            feedback: '這就是人口地理學中的「舒適型遷移（Amenity Migration）」——自然環境與空氣品質取代薪資成為主因。'
+          },
+          {
+            text: '搬到海風吹拂、視野開闊的高雄港都生活圈',
+            meta: '前往【南高都會區】｜海港氣候與都會機能兼顧',
+            moveTo: 'south',
+            weights: { econ: 0, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '沿海開放地形與港灣景觀，為不願離開大都市機能的人提供了另一種環境選擇。'
+          },
+          {
+            text: '轉往大眾運輸發達的雙北，減少騎車吹風吸廢氣的機會',
+            meta: '前往【雙北都會區】｜捷運通勤取代機車代步',
+            moveTo: 'core',
+            weights: { econ: 0, life: 1, social: 0, obstacle: 'overcome' },
+            feedback: '公共運輸系統的完整度，直接影響居民在日常通勤中暴露於戶外空氣的時間。'
+          },
+          {
+            text: '在家加裝空氣清淨機，還是習慣臺中便利的生活圈',
+            meta: '留在【臺中都會區】｜以設備抵銷環境推力',
+            moveTo: null,
+            weights: { econ: 1, life: 0, social: 1, obstacle: 'none' },
+            feedback: '透過消費設備來抵銷環境負面因素、留住既有社交與商業機能，是多數都會居民常見的調適策略。'
+          }
+        ]
+      },
+      {
+        id: 'm3',
+        regions: ['central'],
+        tag: '中部科技走廊與區域競爭力',
+        title: '中科擴建與城市轉型的機遇',
+        desc: '隨著中科擴廠與捷運路網逐步推進，臺中吸引了越來越多外縣市人口移入，工作機會變多了，但同時也感受到房價和物價正悄悄上漲：',
+        choices: [
+          {
+            text: '看好臺中作為中部核心的長遠潛力，繼續在此深耕置產',
+            meta: '留在【臺中都會區】｜分享區域成長紅利',
+            moveTo: null,
+            weights: { econ: 1, life: 1, social: 1, obstacle: 'none' },
+            feedback: '區域中心城市透過產業升級，既能吸納周邊縣市人口，也能有效留住本地人才。'
+          },
+          {
+            text: '搬到房價更親民的鄰近農業縣市，開車半小時進臺中上班',
+            meta: '前往【農業／花東縣市】｜跨縣市通勤與低居住成本',
+            moveTo: 'rural',
+            weights: { econ: 1, life: 1, social: 1, obstacle: 'overcome' },
+            feedback: '「在衛星縣市居住、到區域中心工作」是中台灣常見的空間分工與通勤模式。'
+          },
+          {
+            text: '既然物價都在漲，不如直接去薪資天花板更高的桃竹科技圈',
+            meta: '前往【桃竹科技圈】｜追求更高薪資收入比',
+            moveTo: 'tech',
+            weights: { econ: 2, life: 0, social: 0, obstacle: 'overcome' },
+            feedback: '當居住成本差距縮小時，薪資水準的差異便會重新放大成為遷移的推手。'
+          },
+          {
+            text: '轉往物價與餐飲消費依然親民的南高都會區',
+            meta: '前往【南高都會區】｜守住日常消費性價比',
+            moveTo: 'south',
+            weights: { econ: 1, life: 1, social: 0, obstacle: 'overcome' },
+            feedback: '當原本的宜居城市面臨物價上漲推力時，人口便會尋找下一個性價比更高的都會區。'
+          }
+        ]
+      },
+
+      // --- 南部港都與科學園區：臺南／高雄 (south) ---
+      {
+        id: 's1',
+        regions: ['south'],
+        tag: '港都轉型、氣候與職涯的平衡',
+        title: '南部半導體廊帶的新機遇與酷暑考驗',
+        desc: '這幾年高雄與臺南的產業轉型很有感，科學園區帶來不少新工作，而且生活開銷比北部輕鬆許多，唯獨漫長炎熱的夏天讓人有點吃不消。你會怎麼選擇？',
+        choices: [
+          {
+            text: '喜歡南部的人情味與高性價比生活，留下來一起見證轉型',
+            meta: '留在【南高都會區】｜低生活成本與在地歸屬',
+            moveTo: null,
+            weights: { econ: 1, life: 2, social: 1, obstacle: 'none' },
+            feedback: '低生活成本加上新興產業進駐，讓南部都會區近年成功吸引不少青壯年回流與移入。'
+          },
+          {
+            text: '想換個氣候更溫和的環境，搬去四季如春的臺中都會區',
+            meta: '前往【臺中都會區】｜氣候舒適度拉力',
+            moveTo: 'central',
+            weights: { econ: 0, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '氣候舒適度也是環境推拉力的重要一環，驅使部分居民在都會區之間進行水平移動。'
+          },
+          {
+            text: '趁著半導體資歷搶手，北上桃竹科技圈挑戰更高年薪',
+            meta: '前往【桃竹科技圈】｜產業聚落向上躍升',
+            moveTo: 'tech',
+            weights: { econ: 2, life: -1, social: 0, obstacle: 'overcome' },
+            feedback: '科技產業鏈的南北串聯，讓人才得以在南科與竹科之間依據職涯階段靈活流動。'
+          },
+          {
+            text: '前往雙北體驗四季分明與更密集的捷運文化生活圈',
+            meta: '前往【雙北都會區】｜大眾運輸與文化機能',
+            moveTo: 'core',
+            weights: { econ: 1, life: 1, social: -1, obstacle: 'overcome' },
+            feedback: '無須頂著烈日騎車、出門就有冷氣捷運的通勤體驗，也是吸引南部族群北上的細節拉力。'
+          }
+        ]
+      },
+      {
+        id: 's2',
+        regions: ['south'],
+        tag: '慢步調日常 vs. 跨區發展機會',
+        title: '老屋街區的愜意與各地邀約',
+        desc: '你在臺南／高雄的巷弄咖啡館附近過著步調剛好的日子，但最近陸續收到來自北部團隊、中部企業以及屏東／花東地方創生團隊的邀約：',
+        choices: [
+          {
+            text: '留在南部享受剛好的生活節奏，靠遠距協作接案也不錯',
+            meta: '留在【南高都會區】｜守住日常生活的餘裕',
+            moveTo: null,
+            weights: { econ: 0, life: 2, social: 1, obstacle: 'none' },
+            feedback: '你選擇守住日常生活的餘裕，不再把「一定要去首都圈才算成功」當成唯一標準。'
+          },
+          {
+            text: '接受雙北大型顧問團隊邀約，去首都圈拓展國際視野',
+            meta: '前往【雙北都會區】｜跨國專案與人脈密度',
+            moveTo: 'core',
+            weights: { econ: 2, life: -1, social: 0, obstacle: 'overcome' },
+            feedback: '跨國資源與高密度資訊流依然是雙北的強大拉力，吸引著渴望快速累積資歷的工作者。'
+          },
+          {
+            text: '加入中部新創團隊，位居南北中心方便全臺跑透透',
+            meta: '前往【臺中都會區】｜地理中心區位優勢',
+            moveTo: 'central',
+            weights: { econ: 1, life: 1, social: 0, obstacle: 'overcome' },
+            feedback: '居中的地理位置降低了全島移動的時間成本，成為許多自由工作者與業務團隊的首選。'
+          },
+          {
+            text: '往東跨越中央山脈到花東生活，徹底擁抱山海慢活',
+            meta: '前往【農業／花東縣市】｜深度慢活與自然環境',
+            moveTo: 'rural',
+            weights: { econ: -1, life: 2, social: 1, obstacle: 'overcome' },
+            feedback: '你選擇進一步遠離都市喧囂，在自然環境與慢步調中尋找內在平靜。'
+          }
+        ]
+      },
+      {
+        id: 's3',
+        regions: ['south'],
+        tag: '都會機能與田園慢活的取捨',
+        title: '週末往返屏東海邊與花東的嚮往',
+        desc: '每次休假往屏東或南迴公路跑，看著開闊的田野與海岸線，總覺得都市裡步調還是太快了。對於接下來的居住型態，你心裡浮現幾種可能：',
+        choices: [
+          {
+            text: '把鄉間當成週末度假就好，平日還是住南高都會區方便',
+            meta: '留在【南高都會區】｜兼顧便利與週末休閒',
+            moveTo: null,
+            weights: { econ: 1, life: 1, social: 1, obstacle: 'none' },
+            feedback: '維持都會區的工作與醫療便利，利用週末進行短暫空間移動，是兼顧兩者優勢的常見模式。'
+          },
+          {
+            text: '跨出都會區，搬到步調更慢的農業縣市或花東小鎮定居',
+            meta: '前往【農業／花東縣市】｜逆都市化田園選擇',
+            moveTo: 'rural',
+            weights: { econ: -1, life: 2, social: 1, obstacle: 'overcome' },
+            feedback: '從都會區向非都會區移動的「逆都市化」選擇，反映出人們對自然環境與慢生活的主動追求。'
+          },
+          {
+            text: '搬到綠地與公園比例極高的臺中，在都市中也能享受慢活',
+            meta: '前往【臺中都會區】｜都市綠意與宜居空間',
+            moveTo: 'central',
+            weights: { econ: 0, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '低密度重劃區與大片公園綠地，讓部分追求慢活的人在都會區內就能找到折衷方案。'
+          },
+          {
+            text: '趁還有衝勁先去桃竹科技圈多存點錢，為未來退休鋪路',
+            meta: '前往【桃竹科技圈】｜先累積資本再談慢活',
+            moveTo: 'tech',
+            weights: { econ: 2, life: -1, social: 0, obstacle: 'overcome' },
+            feedback: '許多人會將「高薪產業區」作為階段性累積資本的跳板，為未來的理想生活提前準備。'
+          }
+        ]
+      },
+
+      // --- 全區域通用生活情境 (universal) ---
+      {
+        id: 'u1',
+        regions: ['core', 'tech', 'central', 'south', 'rural'],
+        tag: '中間障礙：家庭照顧與情感連結',
+        title: '遠方父母年紀漸長，需要有人就近照應',
+        desc: '最近打電話回家，發現父母走路沒有以前俐落，家裡大小事也常無人幫忙。在人口地理學裡，親情與家庭責任是最經典的「非經濟因素」，你會怎麼安排？',
+        choices: [
+          {
+            text: '調整職涯規劃，直接搬回農業／花東老家就近陪伴雙親',
+            meta: '前往【農業／花東縣市】｜親情拉力帶動回流',
+            moveTo: 'rural',
+            weights: { econ: -1, life: 0, social: 3, obstacle: 'overcome' },
+            feedback: '臺灣許多青壯年與中壯年的「回流遷移」，並非因為在都市混不下去，而是源於深厚的親情責任。'
+          },
+          {
+            text: '接父母一起搬到醫療與機能完善的臺中都會區同住',
+            meta: '前往【臺中都會區】｜家族整併與醫療拉力',
+            moveTo: 'central',
+            weights: { econ: 0, life: 2, social: 2, obstacle: 'overcome' },
+            feedback: '為了方便照顧長輩同時兼顧大型醫院資源，許多家庭會選擇向區域中心城市集中。'
+          },
+          {
+            text: '接父母到捷運便利的雙北，看病與復健出門都不用開車',
+            meta: '前往【雙北都會區】｜無障礙大眾運輸拉力',
+            moveTo: 'core',
+            weights: { econ: -1, life: 1, social: 2, obstacle: 'overcome' },
+            feedback: '雙北密集的公車與捷運路網，對行動較不便的長輩而言具有極高的生活獨立性優勢。'
+          },
+          {
+            text: '留在目前城市努力賺錢，靠高鐵常回家並分擔照護費用',
+            meta: '留在目前居住地｜以高鐵一日生活圈克服距離',
+            moveTo: null,
+            weights: { econ: 1, life: 0, social: 0, obstacle: 'blocked' },
+            feedback: '家庭責任成為改變居住地的「中間障礙」，你選擇用經濟收入與高速交通來彌補空間距離。'
+          }
+        ]
+      },
+      {
+        id: 'u2',
+        regions: ['core', 'tech', 'central', 'south', 'rural'],
+        tag: '政策降低移動門檻',
+        title: '跨區通勤月票與擴大租屋補貼上路',
+        desc: '政府推出了涵蓋捷運、台鐵與客運的跨縣市通勤月票，同時放寬租金補貼申請門檻，讓跨區移動與租屋的固定開銷一下子減輕不少。這項政策讓你決定：',
+        choices: [
+          {
+            text: '善用補貼減輕生活壓力，留在原地把日子過得更從容',
+            meta: '留在目前居住地｜政策抵銷居住推力',
+            moveTo: null,
+            weights: { econ: 1, life: 2, social: 1, obstacle: 'none' },
+            feedback: '租屋補貼直接抵銷了部分居住成本推力，讓原居地的留人能力隨之提升。'
+          },
+          {
+            text: '趁著通勤成本降低，轉往桃竹科技圈尋找高薪機會',
+            meta: '前往【桃竹科技圈】｜中間障礙門檻下降',
+            moveTo: 'tech',
+            weights: { econ: 2, life: 0, social: 0, obstacle: 'overcome' },
+            feedback: '當交通與居住補貼降低了「中間障礙」的門檻時，原本觀望的人口就更容易採取遷移行動。'
+          },
+          {
+            text: '利用雙北完整月票路網，搬進首都圈享受零開車生活',
+            meta: '前往【雙北都會區】｜大眾運輸紅利極大化',
+            moveTo: 'core',
+            weights: { econ: 1, life: 1, social: 0, obstacle: 'overcome' },
+            feedback: '通勤月票大幅降低了核心都會區的日常交通成本，進一步強化了大眾運輸的拉力。'
+          },
+          {
+            text: '搭配租金補貼移居南高都會區，把生活開銷壓到最低',
+            meta: '前往【南高都會區】｜低物價加補貼雙重優勢',
+            moveTo: 'south',
+            weights: { econ: 2, life: 1, social: 0, obstacle: 'overcome' },
+            feedback: '在原本物價就親民的南部都會區疊加租金補貼，能創造出極高的可支配所得空間。'
+          }
+        ]
+      },
+      {
+        id: 'u3',
+        regions: ['core', 'tech', 'central', 'south', 'rural'],
+        tag: '伴侶與家庭的連鎖遷移',
+        title: '另一半或重要夥伴的工作調動',
+        desc: '生命中重要的人獲得了外縣市的難得工作機會，這意味著你們必須重新協調居住地點——要一起過去、折衷選在中間城市，還是各自守住原本舞台？',
+        choices: [
+          {
+            text: '各自守住原本的工作舞台，透過高鐵維持週末相聚',
+            meta: '留在目前居住地｜高鐵維繫雙城伴侶生活',
+            moveTo: null,
+            weights: { econ: 2, life: 0, social: 0, obstacle: 'blocked' },
+            feedback: '當兩人各自受限於原居地的職涯拉力時，「分居兩地、週末移動」便成了現代雙薪伴侶的折衷方案。'
+          },
+          {
+            text: '為了彼此日常陪伴，一起搬到居中的臺中都會區建立新家',
+            meta: '前往【臺中都會區】｜南北折衷的連鎖遷移',
+            moveTo: 'central',
+            weights: { econ: 0, life: 1, social: 3, obstacle: 'overcome' },
+            feedback: '許多人的遷移並不是單純的個人計算，而是伴侶共同協商後的「連鎖遷移」結果。'
+          },
+          {
+            text: '一起轉往職缺最豐富的雙北，確保兩人都能找到好工作',
+            meta: '前往【雙北都會區】｜雙薪家庭的職缺密度考量',
+            moveTo: 'core',
+            weights: { econ: 2, life: 0, social: 2, obstacle: 'overcome' },
+            feedback: '對雙薪家庭而言，核心都會區龐大的就業市場最能同時滿足兩個人的職涯需求。'
+          },
+          {
+            text: '一起退一步搬回農業／花東縣市，共同經營簡單安穩的小日子',
+            meta: '前往【農業／花東縣市】｜降低物質慾望陪伴彼此',
+            moveTo: 'rural',
+            weights: { econ: -1, life: 2, social: 3, obstacle: 'overcome' },
+            feedback: '當伴侶達成共識降低生活成本壓力時，非都會區反而能提供更充裕的相處時間。'
+          }
+        ]
+      },
+      {
+        id: 'u4',
+        regions: ['core', 'tech', 'central', 'south', 'rural'],
+        tag: '遠距工作與空間自由度',
+        title: '公司宣布全面實施「混合遠距辦公」',
+        desc: '公司決定以後每週只需要進辦公室一天，其餘時間都可以遠距工作。這代表你不再需要每天擠在尖峰時段的車陣裡，居住地點的選擇突然變得自由許多：',
+        choices: [
+          {
+            text: '還是喜歡原本熟悉的社區與生活圈，就地享受遠距便利',
+            meta: '留在目前居住地｜保留社交網且免除通勤',
+            moveTo: null,
+            weights: { econ: 1, life: 2, social: 1, obstacle: 'none' },
+            feedback: '你保留了原本的社交網絡，同時免除了日常通勤的時間消耗，大幅提升了在原居地的滿意度。'
+          },
+          {
+            text: '趁機搬到步調悠閒、美食多又親民的南高都會區',
+            meta: '前往【南高都會區】｜遠距工作帶動的南遷潮',
+            moveTo: 'south',
+            weights: { econ: 1, life: 2, social: 0, obstacle: 'overcome' },
+            feedback: '遠距工作打破了「工作地與居住地必須綁在一起」的限制，讓物價與生活感成為新拉力。'
+          },
+          {
+            text: '移居擁有山海美景的宜花東，實現真正的「數位遊牧」',
+            meta: '前往【農業／花東縣市】｜自然景觀與遠距結合',
+            moveTo: 'rural',
+            weights: { econ: 1, life: 3, social: 0, obstacle: 'overcome' },
+            feedback: '高速網路讓偏鄉與花東不再與世隔絕，吸引越來越多遠距工作者進行舒適型遷移。'
+          },
+          {
+            text: '搬到高鐵沿線的桃竹生活圈，一週進公司一天超輕鬆',
+            meta: '前往【桃竹科技圈】｜高鐵通勤與新興住宅兼得',
+            moveTo: 'tech',
+            weights: { econ: 1, life: 1, social: 0, obstacle: 'overcome' },
+            feedback: '當通勤頻率從每週五天降為一天時，跨縣市居住的時間成本便大幅下降。'
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 4. 遊戲狀態管理（完整 8 回合體驗，支援 4 選項與鍵盤 1-4 快選）
+    // =========================================================================
+    let state = {
+      persona: null,
+      turn: 1,
+      maxTurns: 8,
+      year: 2026,
+      age: 22,
+      currentRegion: 'rural',
+      moveHistory: [],
+      weights: { econ: 0, life: 0, social: 0, overcomeCount: 0, blockedCount: 0 },
+      usedCardIds: [],
+      currentCard: null
+    };
+
+    const CHOICE_LETTERS = ['A', 'B', 'C', 'D'];
+    const CHOICE_BADGE_STYLES = [
+      'bg-sky-500/20 text-sky-300 border-sky-500/40 group-hover:bg-sky-500 group-hover:text-slate-950',
+      'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 group-hover:bg-emerald-500 group-hover:text-slate-950',
+      'bg-amber-500/20 text-amber-300 border-amber-500/40 group-hover:bg-amber-500 group-hover:text-slate-950',
+      'bg-purple-500/20 text-purple-300 border-purple-500/40 group-hover:bg-purple-500 group-hover:text-slate-950'
+    ];
+
+    function initStartScreen() {
+      const container = document.getElementById('persona-list');
+      container.innerHTML = PERSONAS.map(p => `
+        <button onclick="startGame('${p.id}')"
+          class="w-full text-left p-4 sm:p-5 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/90 hover:border-sky-400 transition-all duration-200 group shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <span class="font-black text-base sm:text-lg text-white group-hover:text-sky-300 transition">${p.title}</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-900 text-amber-300 border border-slate-700">
+              ${p.badge}
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-2.5">${p.desc}</p>
+          <div class="text-xs text-sky-300/90 bg-sky-950/50 px-3 py-1.5 rounded-xl border border-sky-500/20">
+            💡 ${p.focusNote}
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function startGame(personaId) {
+      const p = PERSONAS.find(item => item.id === personaId);
+      state = {
+        persona: p,
+        turn: 1,
+        maxTurns: 8,
+        year: 2026,
+        age: p.startAge,
+        currentRegion: p.startRegion,
+        moveHistory: [p.startRegion],
+        weights: { econ: 0, life: 0, social: 0, overcomeCount: 0, blockedCount: 0 },
+        usedCardIds: [],
+        currentCard: null
+      };
+
+      document.getElementById('screen-start').classList.add('hidden');
+      document.getElementById('screen-end').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+      document.getElementById('restart-header-btn').classList.remove('hidden');
+      document.getElementById('feedback-banner').classList.add('hidden');
+
+      updateGameUI();
+      drawNextCard();
+    }
+
+    function resetToStart() {
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-end').classList.add('hidden');
+      document.getElementById('screen-start').classList.remove('hidden');
+      document.getElementById('restart-header-btn').classList.add('hidden');
+    }
+
+    function updateGameUI() {
+      document.getElementById('turn-badge').textContent = `第 ${state.turn} / ${state.maxTurns} 階段`;
+      document.getElementById('year-age-display').textContent = `${state.year} 年 · ${state.age} 歲`;
+      document.getElementById('region-display').textContent = REGIONS[state.currentRegion].name;
+      document.getElementById('region-pull').textContent = REGIONS[state.currentRegion].pull;
+      document.getElementById('region-push').textContent = REGIONS[state.currentRegion].push;
+
+      const segContainer = document.getElementById('progress-segments');
+      let segHTML = '';
+      for (let i = 1; i <= state.maxTurns; i++) {
+        if (i < state.turn) {
+          segHTML += `<div class="h-1.5 rounded-full bg-sky-500"></div>`;
+        } else if (i === state.turn) {
+          segHTML += `<div class="h-1.5 rounded-full bg-amber-400 animate-pulse"></div>`;
+        } else {
+          segHTML += `<div class="h-1.5 rounded-full bg-slate-800"></div>`;
+        }
+      }
+      segContainer.innerHTML = segHTML;
+
+      const bcContainer = document.getElementById('live-breadcrumbs');
+      const compactPath = [state.moveHistory[0]];
+      for (let i = 1; i < state.moveHistory.length; i++) {
+        if (state.moveHistory[i] !== state.moveHistory[i - 1]) {
+          compactPath.push(state.moveHistory[i]);
+        }
+      }
+      bcContainer.innerHTML = compactPath.map((rKey, idx) => {
+        const isLast = idx === compactPath.length - 1;
+        const badgeStyle = isLast
+          ? 'bg-sky-500/20 text-sky-300 border-sky-500/40 font-bold'
+          : 'bg-slate-800 text-slate-400 border-slate-700';
+        const arrow = idx > 0 ? `<span class="text-slate-600">→</span>` : '';
+        return `${arrow}<span class="px-2 py-0.5 rounded border ${badgeStyle}">${REGIONS[rKey].shortName}</span>`;
+      }).join('');
+    }
+
+    function drawNextCard() {
+      let pool = EVENT_CARDS.filter(c =>
+        c.regions.includes(state.currentRegion) && !state.usedCardIds.includes(c.id)
+      );
+      if (pool.length === 0) {
+        pool = EVENT_CARDS.filter(c => !state.usedCardIds.includes(c.id));
+      }
+
+      const card = pool[Math.floor(Math.random() * pool.length)];
+      state.currentCard = card;
+      state.usedCardIds.push(card.id);
+
+      const cardEl = document.getElementById('event-card');
+      cardEl.classList.remove('card-enter');
+      void cardEl.offsetWidth;
+      cardEl.classList.add('card-enter');
+
+      document.getElementById('card-tag').textContent = card.tag;
+      document.getElementById('card-title').textContent = card.title;
+      document.getElementById('card-desc').textContent = card.desc;
+
+      const choicesGrid = document.getElementById('choices-grid');
+      choicesGrid.innerHTML = card.choices.map((opt, idx) => {
+        const letter = CHOICE_LETTERS[idx] || (idx + 1);
+        const badgeStyle = CHOICE_BADGE_STYLES[idx % CHOICE_BADGE_STYLES.length];
+        return `
+          <button onclick="makeChoice(${idx})"
+            class="group text-left p-4 rounded-2xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700/90 hover:border-sky-400 transition-all duration-200 flex flex-col justify-between gap-2.5 shadow-sm">
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-lg border text-xs font-black flex items-center justify-center shrink-0 mt-0.5 transition-colors ${badgeStyle}">
+                ${letter}
+              </span>
+              <span class="text-sm font-bold text-white group-hover:text-sky-200 leading-snug">
+                ${opt.text}
+              </span>
+            </div>
+            <div class="pl-8 text-[11px] font-medium text-slate-400 group-hover:text-slate-300">
+              📍 ${opt.meta}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function makeChoice(choiceIndex) {
+      if (!state.currentCard || !state.currentCard.choices[choiceIndex]) return;
+      const option = state.currentCard.choices[choiceIndex];
+      const prevRegion = state.currentRegion;
+
+      state.weights.econ += option.weights.econ || 0;
+      state.weights.life += option.weights.life || 0;
+      state.weights.social += option.weights.social || 0;
+      if (option.weights.obstacle === 'overcome') state.weights.overcomeCount += 1;
+      if (option.weights.obstacle === 'blocked') state.weights.blockedCount += 1;
+
+      if (option.moveTo && REGIONS[option.moveTo] && option.moveTo !== prevRegion) {
+        state.currentRegion = option.moveTo;
+      }
+      state.moveHistory.push(state.currentRegion);
+
+      if (state.turn >= state.maxTurns) {
+        showEndScreen();
+        return;
+      }
+
+      const fbBanner = document.getElementById('feedback-banner');
+      document.getElementById('feedback-text').textContent = option.feedback;
+      fbBanner.classList.remove('hidden', 'feedback-pop');
+      void fbBanner.offsetWidth;
+      fbBanner.classList.add('feedback-pop');
+
+      state.turn += 1;
+      state.year += 2;
+      state.age += 2;
+      updateGameUI();
+      drawNextCard();
+    }
+
+    // =========================================================================
+    // 5. 結算畫面：SVG 臺灣空間遷移軌跡圖與三段式深度分析報告
+    // =========================================================================
+    function showEndScreen() {
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('restart-header-btn').classList.add('hidden');
+      document.getElementById('screen-end').classList.remove('hidden');
+
+      const distinctSteps = [state.moveHistory[0]];
+      for (let i = 1; i < state.moveHistory.length; i++) {
+        if (state.moveHistory[i] !== state.moveHistory[i - 1]) {
+          distinctSteps.push(state.moveHistory[i]);
+        }
+      }
+      const moveCount = distinctSteps.length - 1;
+      const startReg = REGIONS[distinctSteps[0]].shortName;
+      const endReg = REGIONS[distinctSteps[distinctSteps.length - 1]].shortName;
+
+      document.getElementById('move-count-badge').textContent = `跨區遷移次數：${moveCount} 次`;
+      document.getElementById('end-persona-summary').textContent =
+        `初始角色：${state.persona.title} ｜ 起點「${startReg}」→ 最終落腳「${endReg}」（${state.age} 歲）`;
+
+      renderTaiwanFlowMap(distinctSteps);
+
+      const pathSummary = distinctSteps.map((rKey, idx) => {
+        if (idx === 0) return `<span class="text-amber-300 font-bold">🚩 起點：${REGIONS[rKey].shortName}</span>`;
+        return `<span class="text-slate-500 mx-1">➔</span><span class="text-sky-300 font-bold">第${idx}遷：${REGIONS[rKey].shortName}</span>`;
+      }).join('');
+      document.getElementById('path-text-list').innerHTML = pathSummary;
+
+      const report = buildDeepGeographyReport(distinctSteps, moveCount);
+      document.getElementById('end-title').textContent = report.title;
+      document.getElementById('report-theory').textContent = report.theoryText;
+      document.getElementById('report-behavior').textContent = report.behaviorText;
+      document.getElementById('report-reflection').textContent = report.reflectionText;
+    }
+
+    function renderTaiwanFlowMap(steps) {
+      const svg = document.getElementById('flow-map-svg');
+
+      let svgHTML = `
+        <defs>
+          <marker id="flowArrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#38bdf8" />
+          </marker>
+          <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="2.5" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+          <linearGradient id="taiwanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1e293b" />
+            <stop offset="100%" stop-color="#0f172a" />
+          </linearGradient>
+        </defs>
+
+        <g stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3">
+          <line x1="0" y1="75" x2="440" y2="75" />
+          <line x1="0" y1="150" x2="440" y2="150" />
+          <line x1="0" y1="225" x2="440" y2="225" />
+          <line x1="110" y1="0" x2="110" y2="300" />
+          <line x1="220" y1="0" x2="220" y2="300" />
+          <line x1="330" y1="0" x2="330" y2="300" />
+        </g>
+        <text x="14" y="71" fill="#475569" font-size="9" font-family="monospace">25°N</text>
+        <text x="14" y="146" fill="#475569" font-size="9" font-family="monospace">23.5°N 北回歸線</text>
+        <text x="14" y="221" fill="#475569" font-size="9" font-family="monospace">22.5°N</text>
+
+        <g transform="translate(402, 34)">
+          <circle cx="0" cy="0" r="14" fill="none" stroke="#334155" stroke-width="1" />
+          <polygon points="0,-10 3,2 0,0 -3,2" fill="#38bdf8" />
+          <polygon points="0,10 3,-2 0,0 -3,-2" fill="#475569" />
+          <text x="0" y="-16" text-anchor="middle" fill="#64748b" font-size="9" font-weight="bold">N</text>
+        </g>
+
+        <path d="M 258 24 L 275 36 L 266 60 L 269 88 L 257 156 L 237 228 L 217 272 L 209 268 L 191 232 L 166 196 L 154 162 L 158 132 L 167 108 L 181 86 L 199 62 L 215 46 L 235 32 Z"
+              fill="url(#taiwanGrad)" stroke="#475569" stroke-width="2" />
+        <circle cx="136" cy="156" r="2.5" fill="#334155" />
+        <circle cx="132" cy="162" r="2" fill="#334155" />
+      `;
+
+      for (let i = 0; i < steps.length - 1; i++) {
+        const from = REGIONS[steps[i]];
+        const to = REGIONS[steps[i + 1]];
+        const offsetDir = i % 2 === 0 ? -24 : 24;
+        const midX = (from.x + to.x) / 2 + offsetDir;
+        const midY = (from.y + to.y) / 2 + (i % 2 === 0 ? -10 : 10);
+
+        svgHTML += `
+          <path d="M ${from.x} ${from.y} Q ${midX} ${midY} ${to.x} ${to.y}"
+                fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 3"
+                marker-end="url(#flowArrow)" filter="url(#glow)" />
+          <circle cx="${midX}" cy="${midY}" r="9" fill="#0369a1" stroke="#e0f2fe" stroke-width="1.5" />
+          <text x="${midX}" y="${midY + 3.5}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold">${i + 1}</text>
+        `;
+      }
+
+      Object.values(REGIONS).forEach(r => {
+        const isVisited = steps.includes(r.id);
+        const isStart = steps[0] === r.id;
+        const isEnd = steps[steps.length - 1] === r.id;
+
+        const fillCol = isEnd ? '#10b981' : (isStart ? '#f59e0b' : (isVisited ? '#6366f1' : '#334155'));
+        const strokeCol = isVisited ? '#f8fafc' : '#64748b';
+        const textCol = isVisited ? '#f8fafc' : '#64748b';
+        const lineEndX = r.align === 'start' ? r.labelX - 5 : r.labelX + 5;
+
+        svgHTML += `
+          <polyline points="${r.x},${r.y} ${lineEndX},${r.labelY}"
+                    fill="none" stroke="${isVisited ? '#64748b' : '#334155'}" stroke-width="1.2" />
+          <circle cx="${r.x}" cy="${r.y}" r="${isVisited ? 8 : 5.5}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2" />
+          <text x="${r.labelX}" y="${r.labelY + 4}" text-anchor="${r.align}" fill="${textCol}" font-size="11" font-weight="${isVisited ? 'bold' : 'normal'}">
+            ${r.shortName}
+          </text>
+        `;
+      });
+
+      svgHTML += `
+        <g transform="translate(14, 276)">
+          <circle cx="6" cy="5" r="5" fill="#f59e0b" stroke="#fff" stroke-width="1" />
+          <text x="15" y="9" fill="#cbd5e1" font-size="10">起點</text>
+          <circle cx="52" cy="5" r="5" fill="#10b981" stroke="#fff" stroke-width="1" />
+          <text x="61" y="9" fill="#cbd5e1" font-size="10">最終落腳</text>
+          <circle cx="118" cy="5" r="5" fill="#6366f1" stroke="#fff" stroke-width="1" />
+          <text x="127" y="9" fill="#cbd5e1" font-size="10">曾經駐足</text>
+          <line x1="184" y1="5" x2="206" y2="5" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 2" />
+          <text x="211" y="9" fill="#cbd5e1" font-size="10">遷移順序</text>
+        </g>
+      `;
+
+      svg.innerHTML = svgHTML;
+    }
+
+    function buildDeepGeographyReport(steps, moveCount) {
+      const start = steps[0];
+      const end = steps[steps.length - 1];
+      const startName = REGIONS[start].shortName;
+      const endName = REGIONS[end].shortName;
+      const w = state.weights;
+
+      let dominantValueDesc = '';
+      if (w.econ >= w.life && w.econ >= w.social) {
+        dominantValueDesc = '在面對每階段四種不同區域與生活方案的比較時，你展現出相當務實的「職涯與經濟發展導向」。當某個區域能提供更優渥的薪資結構、更完整的產業聚落或更高的升遷天花板時，你願意承擔較高的房租壓力與適應成本，也要為自己爭取更大的發展舞台。';
+      } else if (w.life >= w.econ && w.life >= w.social) {
+        dominantValueDesc = '從你一次次在四個選項中的權衡可以明顯看出，你非常重視「居住品質與生活步調的平衡」。對你而言，工作與薪水並不是人生的全部，下班後有沒有足夠的個人空間、通勤會不會耗盡心力、空氣與環境舒不舒服，才是決定你願不願意長久留下來的關鍵。';
+      } else {
+        dominantValueDesc = '你的每一次移動與留守，都深深反映出「親情連結與在地人際網絡」的重量。相較於冰冷的薪資數字或都市繁華，你更在意身邊有沒有能互相照應的家人、朋友與熟悉的社區歸屬感，這股情感拉力在你的生命軌跡中扮演了定海神針的角色。';
+      }
+
+      let obstacleDesc = '';
+      if (w.overcomeCount >= 3) {
+        obstacleDesc = `同時，你在這 16 年間多次主動跨過了搬家費用、租屋押金、重新適應環境等「中間障礙（Intervening Obstacles）」。這代表當外部拉力足夠強大時，空間距離與轉換成本並不會成為阻礙你的高牆，你具備高度的空間移動力與環境適應彈性。`;
+      } else {
+        obstacleDesc = `此外，你在面對轉換跑道的陣痛、高額租屋門檻或家庭照護等「中間障礙（Intervening Obstacles）」時，傾向採取較為審慎穩健的評估方式。在人口地理學中，許多人之所以沒有移動，並不是不知道外面的機會，而是理性衡量過轉換成本與家庭責任後，選擇了更貼近當下需求的穩妥方案。`;
+      }
+
+      if (moveCount === 0) {
+        return {
+          title: '「深耕在地的穩健留守者（Stayer）」',
+          theoryText: `在長達 16 年、歷經多次跨區方案比較的模擬中，你始終選擇留在「${startName}」，沒有發生跨區域的永久遷移。在李（Everett Lee）的推拉理論架構下，一個人之所以選擇留守，並不代表原居地沒有缺點，而是因為原居地的「正向拉力（如低生活成本、熟悉的生活圈與親友支持）」加上跨區移動的「中間障礙」，整體重量大於外部城市的吸引力，展現出高度的地方依附感。`,
+          behaviorText: `${dominantValueDesc}${obstacleDesc}`,
+          reflectionText: `根據內政部戶政司與主計總處的長期統計，臺灣其實有超過七成的民眾在成年後極少進行跨縣市永久遷移，家庭照顧責任、既有社交網絡與居住穩定性是支撐「留守」的三大支柱。回頭看看你剛才在四選一中的每個決定，你並不是被動地被困在原地，而是在比較過各地優劣後，主動選擇了一種最符合自己生活節奏的安居方式。`
+        };
+      }
+
+      if (steps.length >= 3 && start === end) {
+        return {
+          title: '「歷練後歸根的回流遷移者（Return Migrant）」',
+          theoryText: `你從「${startName}」出發，曾經勇敢跨出舒適圈到外部城市闖蕩與累積資歷，最終在人生的後段重新回到最初的起點。這完美印證了人口地理學家雷文斯坦（Ravenstein）遷移法則中的經典觀察：「每一股主要的遷移流，都會伴隨產生一股反向的回流」。當你在外地累積了足夠的資本、或是面臨家庭照護與生活步調轉換時，原居地便會重新產生強大的向心力。`,
+          behaviorText: `${dominantValueDesc}${obstacleDesc}`,
+          reflectionText: `近年臺灣中南部與宜花東縣市在部分青壯年與熟齡年齡層都出現了明顯的「回流趨勢」，這背後不只是因為大都市的高房價推力，也結合了遠距工作普及、地方創生興起以及返鄉陪伴長輩的情感需求。你的軌跡提醒我們：離開家鄉是為了看見更寬廣的世界，而回到起點則是帶著更成熟的自己，重新定義什麼才是真正想要的生活。`
+        };
+      }
+
+      if (start === 'core' && (end === 'tech' || end === 'central' || end === 'south')) {
+        return {
+          title: '「追求空間正義的郊區化與外溢移民」',
+          theoryText: `你的空間軌跡從「雙北都會區」出發，逐步向「${endName}」移動。在都市與人口地理學中，這屬於典型的「郊區化（Suburbanization）與核心區人口外溢現象」。雙北雖然擁有全臺最密集的職缺與大眾運輸，但高昂的房價與狹小的居住空間構成了強大的推力；隨著高鐵與機捷縮短了時間距離，人口便自然朝向居住性價比更高的衛星市鎮或區域中心擴散。`,
+          behaviorText: `${dominantValueDesc}${obstacleDesc}`,
+          reflectionText: `這段軌跡正是近十年北臺灣人口流動的真實寫照——臺北市因高居住成本呈現持續「淨遷出」，而桃園市、新竹縣市與臺中市則躍升為全臺人口成長最快的區域。透過這趟模擬，或許也能讓你進一步思考：當我們選擇離開核心大都市時，我們是在高房價壓力下被迫妥協，還是終於為自己奪回了應有的生活空間與品質？`
+        };
+      }
+
+      if (end === 'core' || end === 'tech') {
+        return {
+          title: '「勇於突破門檻的階梯型遷移者（Step Migrant）」',
+          theoryText: `你從「${startName}」一路向北推進，最終落腳於產業高度集中的「${endName}」。你的移動軌跡高度呼應了「階梯遷移（Step Migration）」與新古典經濟遷移理論——當核心成長極提供的職涯舞台、薪資報酬與專業資源，足以彌補離鄉背井的心理與經濟成本時，青壯年人口便會克服重重中間障礙，向資源最密集的都會核心集中。`,
+          behaviorText: `${dominantValueDesc}${obstacleDesc}`,
+          reflectionText: `臺灣 20 至 39 歲的青壯年人口高度集中於雙北與桃竹科技走廊，這種「選擇性遷移」一方面為都會區注入了充沛的勞動力與創新活力，另一方面卻也讓原居鄉鎮面臨更嚴峻的高齡化與少子化挑戰。對個人而言，大都市給了你最快的成長速度，但在忙碌的日常裡，別忘了偶爾停下來檢視自己究竟是在享受都市資源，還是不知不覺被城市的快節奏推著走。`
+        };
+      }
+
+      return {
+        title: '「尋找理想平衡的區域探索型遷移者」',
+        theoryText: `你的遷移軌跡橫跨了「${startName}」與「${endName}」，展現出一條不盲從單一主流、而是依據人生不同階段動態調整的空間路徑。在李（Everett Lee）的推拉理論中，每個區域的優劣勢都會隨著個人的年齡、家庭結構與價值觀而重新洗牌，你透過多次實際的空間移動，一步步篩選出最適合當下自己的生活舞台。`,
+        behaviorText: `${dominantValueDesc}${obstacleDesc}`,
+        reflectionText: `隨著高鐵一日生活圈成形、科學園區向中南部延伸以及遠距辦公逐漸普及，臺灣的人口流動正從過去單純的「北漂找工作」，轉向更重視居住空間、氣候環境與生活品質的多核心均衡發展。你的模擬結果正說明了：沒有哪一座城市是絕對完美的，真正的遷移智慧，在於看清每座城市的推力與拉力後，做出無愧於當下內心的選擇。`
+      };
+    }
+
+    // 支援鍵盤數字鍵 1~4 快速對應 A~D 選項
+    document.addEventListener('keydown', (e) => {
+      const gameScreen = document.getElementById('screen-game');
+      if (gameScreen.classList.contains('hidden')) return;
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        makeChoice(parseInt(e.key, 10) - 1);
+      }
+    });
+
+    initStartScreen();
+  </script>
+</body>
+</html>
